@@ -1,0 +1,7 @@
+{
+  "name": "2d-sprite-shadows-lab-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "serve": "node serve.mjs", "capture": "node capture.mjs" },
+  "devDependencies": { "puppeteer-core": "^24.0.0" }
+}

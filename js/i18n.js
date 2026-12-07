@@ -1,0 +1,58 @@
+'use strict';
+// i18n.js — 日本語（既定）と英語の文言
+const I18N = {
+  ja: {
+    lead: 'ブロブ影・ドロップ影・傾斜影・光源連動の傾斜影。2D スプライトの影の 4 手法を、手続き生成のピクセルアートで動かして比べるラボです。',
+    technique: '手法', compare: '4 分割比較', view: '表示', night: '夜（ランタンの光）', debug: 'デバッグ表示', auto: '自動操作',
+    pitfalls: 'よくある失敗を再現', pfBlack: '黒の半透明で重ねる', pfChild: '影をスプライトの子にする', pfDouble: '傾斜影の下に楕円も足す', pfStack: '影同士を重ね掛けする',
+    tune: 'パラメータ調整', shadeColor: '影の色',
+    hint: '移動: WASD / 矢印キー　ジャンプ: Space　ステージをクリック / ドラッグ: ランタン（光源）を移動',
+    h2tech: '4 つの手法', techLead: 'どの手法も「影は足元の地面に置き、スプライトだけを高さ lift ぶん上に描く」という共通の土台に乗っています。影は乗算で地面を暗くするので、草や石の質感が影の中にも残ります。',
+    h2pit: 'よくある失敗', h2how: '実装メモ',
+    n1t: '乗算と影レイヤー', n1: '影は白で塗った別レイヤーに darken 合成で描き、最後に 1 回だけ乗算で地面に重ねます。影同士が重なっても濃さは変わりません。',
+    n2t: '足元アンカー', n2: 'フレームは「足の中央列の左端・足の行の下端」を原点に描きます。左右反転もこの列を軸に行うので、反転しても影が 1px ずれません。',
+    n3t: '素材を増やさない', n3: '影の形は現在のアニメーションフレームのアルファをそのまま使います。歩き・ジャンプなどのポーズごとの影素材は不要です。',
+    n4t: 'すべてコードで描画', n4: 'キャラクター・木・地面はすべて手続き生成です。陰影は左上の光で統一し、Skewed の影の向きと一致させています。',
+    credit: '手法と数値は SpriteCook の記事をもとにブラウザ（Canvas 2D）向けに再実装したものです:',
+    lblBlack: '黒 α0.45（source-over）', lblMul: '乗算 + darken', lblOk: '正しい: 影は地面に残る', lblChild: '失敗: 影が一緒に跳ぶ',
+    lblSingle: '傾斜影のみ', lblDouble: '傾斜影 + 楕円 = 二重影',
+    cards: {
+      blob: { title: 'Blob（楕円影）', tag: 'まずはこれ。最軽量・どんな絵にも合う', desc: '足元に楕円を 1 つ描くだけ。高さ lift が増えると最大 30% 縮み、35% 薄くなります。光の向きは表現しません。', code: 'q  = clamp(lift / 20, 0, 1)\nrx = 10.4 * (1 - 0.3q)  ry = 4.0 * (1 - 0.3q)\nα  = 1 - 0.35q', pros: '◎ 軽い・素材不要　△ 方向感がない' },
+      drop: { title: 'Drop（ドロップ影）', tag: '跳ぶ・飛ぶものの位置がひと目でわかる', desc: 'シルエットを横に 4px ずらして描くだけ。ジャンプ中は高さの半分だけさらに外側へ滑ります。下方向にはずらしません。', code: 'offset = 4 + floor(lift * 0.5 + 0.5)\ndraw(silhouette, x + offset, groundY)', pros: '◎ 高さが読める　△ 地上では紙を貼ったように見えることも' },
+      skewed: { title: 'Skewed（傾斜影）', tag: '昼の屋外。1 回のアフィン変換で完結', desc: 'シルエットを上下反転して足元に倒し、縦に圧縮・横にせん断します。高さ h のピクセルは横に h·kx、下に h·ky 移動します。', code: 'X = x + (h + lift) * kx      // kx = 0.45\nY =     (h + lift) * ky      // ky = 0.23\nky = min(ky, 12 / (frameH + lift))', pros: '◎ 立体感・素材不要　△ 光源が固定' },
+      dynamic: { title: 'Dynamic skew（光源連動）', tag: '夜・洞窟・たいまつに', desc: '傾斜影の kx, ky を毎フレーム光源の位置から計算します。光が遠いほど影は長く、真横の光でも線にならないよう 0.10 の下駄をはかせます。', code: 'g   = light - foot;  g.y *= 1.5\nside= |g.y| / |g|\nlen = min(0.25+0.02|g|, 0.75)*(0.35+0.65side)\nkx  = -g.x/|g| * len\nky  = -g.y/|g| * len/1.5 + 0.10(1-side)', pros: '◎ 光源が動く　△ 壁による遮蔽は別処理' },
+    },
+    pits: {
+      black: { title: '黒の半透明 vs 乗算', desc: '左は黒を α0.45 で重ねたもの。影同士が重なると濃くなり、色も灰色に濁ります。右は青みのある乗算色を darken で合成し、重なっても均一です。' },
+      child: { title: '影をスプライトの子にする', desc: '右のキャラは影がスプライトの子になっているため、ジャンプで影まで跳ね上がり、高さが読めません。影は地面側に置き、スプライトだけを持ち上げます。' },
+      double: { title: '影を二重にする', desc: '「接地感を出したい」と傾斜影の下に楕円を足すと、影が 2 つあるように見えます（右）。傾斜影は足元から始まるので、それだけで接地して見えます。' },
+    },
+  },
+  en: {
+    lead: 'Blob, drop, skewed, and light-driven skewed shadows. A playground for comparing four 2D sprite shadow techniques on procedurally generated pixel art.',
+    technique: 'Technique', compare: '2×2 compare', view: 'View', night: 'Night (lantern light)', debug: 'Debug overlay', auto: 'Autopilot',
+    pitfalls: 'Reproduce common mistakes', pfBlack: 'Translucent black shadows', pfChild: 'Shadow as a child of the sprite', pfDouble: 'Add a blob under the skewed shadow', pfStack: 'Stack overlapping shadows',
+    tune: 'Tune parameters', shadeColor: 'Shade color',
+    hint: 'Move: WASD / arrow keys   Jump: Space   Click / drag the stage: move the lantern (light)',
+    h2tech: 'The four techniques', techLead: 'Every technique shares one foundation: the shadow stays on the ground at the feet, and only the sprite is drawn lift pixels higher. Shadows multiply the ground, so grass and stone texture still show through.',
+    h2pit: 'Common mistakes', h2how: 'Implementation notes',
+    n1t: 'Multiply and a shadow layer', n1: 'Shadows are drawn into a white layer with darken blending, then multiplied onto the ground once. Overlapping shadows never get darker.',
+    n2t: 'Foot anchor', n2: 'Frames are drawn with the origin at the left edge of the center foot column and the bottom of the foot row. Flipping pivots on that column, so shadows never shift by 1px.',
+    n3t: 'No extra assets', n3: 'The shadow shape is the alpha of the current animation frame, so walk and jump poses need no dedicated shadow art.',
+    n4t: 'Everything is code', n4: 'Characters, trees and ground are all generated procedurally. Shading uses an upper-left light to match the skewed shadow direction.',
+    credit: 'Techniques and numbers re-implemented for the browser (Canvas 2D) from the SpriteCook article:',
+    lblBlack: 'Black α0.45 (source-over)', lblMul: 'Multiply + darken', lblOk: 'Correct: shadow stays on the ground', lblChild: 'Bug: shadow jumps too',
+    lblSingle: 'Skewed only', lblDouble: 'Skewed + blob = double shadow',
+    cards: {
+      blob: { title: 'Blob', tag: 'Start here. Cheapest, fits any art', desc: 'Draw one ellipse at the feet. As lift grows it shrinks by up to 30% and fades by up to 35%. It ignores light direction.', code: 'q  = clamp(lift / 20, 0, 1)\nrx = 10.4 * (1 - 0.3q)  ry = 4.0 * (1 - 0.3q)\nα  = 1 - 0.35q', pros: '+ cheap, no assets   − no direction' },
+      drop: { title: 'Drop shadow', tag: 'Shows where jumpers and flyers are', desc: 'Draw the silhouette 4px to the side. While airborne it slides further out by half the lift. Never shift it down.', code: 'offset = 4 + floor(lift * 0.5 + 0.5)\ndraw(silhouette, x + offset, groundY)', pros: '+ height is readable   − can look like a paper cutout' },
+      skewed: { title: 'Skewed sprite', tag: 'Daytime outdoors, one affine transform', desc: 'Flip the silhouette upside down at the feet, squash it vertically and shear it sideways. A pixel h px above the feet moves h·kx sideways and h·ky down.', code: 'X = x + (h + lift) * kx      // kx = 0.45\nY =     (h + lift) * ky      // ky = 0.23\nky = min(ky, 12 / (frameH + lift))', pros: '+ depth, no assets   − fixed light' },
+      dynamic: { title: 'Dynamic skew', tag: 'Night, caves, torches', desc: 'Compute the skew kx, ky from the light position every frame. Distant light gives longer shadows, and a 0.10 floor stops side light from collapsing the shadow to a line.', code: 'g   = light - foot;  g.y *= 1.5\nside= |g.y| / |g|\nlen = min(0.25+0.02|g|, 0.75)*(0.35+0.65side)\nkx  = -g.x/|g| * len\nky  = -g.y/|g| * len/1.5 + 0.10(1-side)', pros: '+ moving lights   − wall occlusion needs more work' },
+    },
+    pits: {
+      black: { title: 'Translucent black vs multiply', desc: 'Left: black at α0.45. Overlaps get darker and the color turns muddy grey. Right: a bluish multiply color combined with darken stays even where shadows overlap.' },
+      child: { title: 'Shadow as a child of the sprite', desc: 'The right character parents its shadow to the sprite, so the shadow jumps too and height becomes unreadable. Keep the shadow on the ground and lift only the sprite.' },
+      double: { title: 'Doubling the shadow', desc: 'Adding a blob under a skewed shadow "for grounding" reads as two shadows (right). A skewed shadow already starts at the feet, so it is grounded on its own.' },
+    },
+  },
+};

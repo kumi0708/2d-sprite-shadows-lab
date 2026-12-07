@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2D Sprite Shadows Lab</title>
+  <meta name="description" content="Blob / Drop / Skewed / Dynamic — 2D スプライトの影の 4 手法をブラウザで比較できるラボ">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>2D Sprite Shadows Lab</h1>
+        <p class="lead" data-i18n="lead">ブロブ影・ドロップ影・傾斜影・光源連動の傾斜影。2D スプライトの影の 4 手法を、手続き生成のピクセルアートで動かして比べるラボです。</p>
+      </div>
+      <div class="lang">
+        <button data-lang="ja" class="on">日本語</button>
+        <button data-lang="en">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <div class="stage" id="stageBox">
+        <canvas id="stage" width="384" height="216"></canvas>
+        <canvas id="stageOverlay" width="1152" height="648"></canvas>
+      </div>
+
+      <div class="controls">
+        <div class="group">
+          <div class="label" data-i18n="technique">手法</div>
+          <div class="seg" id="modeSeg">
+            <button data-mode="blob">Blob</button>
+            <button data-mode="drop">Drop</button>
+            <button data-mode="skewed" class="on">Skewed</button>
+            <button data-mode="dynamic">Dynamic</button>
+            <button data-mode="compare" data-i18n="compare">4 分割比較</button>
+          </div>
+        </div>
+        <div class="group">
+          <div class="label" data-i18n="view">表示</div>
+          <label class="chk"><input type="checkbox" id="optNight"> <span data-i18n="night">夜（ランタンの光）</span></label>
+          <label class="chk"><input type="checkbox" id="optDebug" checked> <span data-i18n="debug">デバッグ表示</span></label>
+          <label class="chk"><input type="checkbox" id="optAuto"> <span data-i18n="auto">自動操作</span></label>
+        </div>
+        <div class="group">
+          <div class="label" data-i18n="pitfalls">よくある失敗を再現</div>
+          <label class="chk"><input type="checkbox" id="optBlack"> <span data-i18n="pfBlack">黒の半透明で重ねる</span></label>
+          <label class="chk"><input type="checkbox" id="optChild"> <span data-i18n="pfChild">影をスプライトの子にする</span></label>
+          <label class="chk"><input type="checkbox" id="optDouble"> <span data-i18n="pfDouble">傾斜影の下に楕円も足す</span></label>
+          <label class="chk"><input type="checkbox" id="optStack"> <span data-i18n="pfStack">影同士を重ね掛けする</span></label>
+        </div>
+        <details class="group tune">
+          <summary data-i18n="tune">パラメータ調整</summary>
+          <label><span>skew kx</span><input type="range" id="pKx" min="0" max="1" step="0.01" value="0.45"><output></output></label>
+          <label><span>skew ky</span><input type="range" id="pKy" min="0" max="0.5" step="0.01" value="0.23"><output></output></label>
+          <label><span>reach (px)</span><input type="range" id="pReach" min="4" max="30" step="1" value="12"><output></output></label>
+          <label><span>drop offset</span><input type="range" id="pDrop" min="0" max="12" step="1" value="4"><output></output></label>
+          <label><span data-i18n="shadeColor">影の色</span><input type="color" id="pShade" value="#667099"><output></output></label>
+        </details>
+        <p class="hint" data-i18n="hint">移動: WASD / 矢印キー　ジャンプ: Space　ステージをクリック / ドラッグ: ランタン（光源）を移動</p>
+        <div class="pad" id="pad">
+          <button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="jump" class="jump">JUMP</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="h2tech">4 つの手法</h2>
+      <p class="sec-lead" data-i18n="techLead">どの手法も「影は足元の地面に置き、スプライトだけを高さ lift ぶん上に描く」という共通の土台に乗っています。影は乗算で地面を暗くするので、草や石の質感が影の中にも残ります。</p>
+      <div class="cards" id="techCards"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="h2pit">よくある失敗</h2>
+      <div class="cards wide" id="pitCards"></div>
+    </section>
+
+    <section class="notes">
+      <h2 data-i18n="h2how">実装メモ</h2>
+      <div class="note-grid">
+        <div><h3 data-i18n="n1t">乗算と影レイヤー</h3><p data-i18n="n1">影は白で塗った別レイヤーに darken 合成で描き、最後に 1 回だけ乗算で地面に重ねます。影同士が重なっても濃さは変わりません。</p></div>
+        <div><h3 data-i18n="n2t">足元アンカー</h3><p data-i18n="n2">フレームは「足の中央列の左端・足の行の下端」を原点に描きます。左右反転もこの列を軸に行うので、反転しても影が 1px ずれません。</p></div>
+        <div><h3 data-i18n="n3t">素材を増やさない</h3><p data-i18n="n3">影の形は現在のアニメーションフレームのアルファをそのまま使います。歩き・ジャンプなどのポーズごとの影素材は不要です。</p></div>
+        <div><h3 data-i18n="n4t">すべてコードで描画</h3><p data-i18n="n4">キャラクター・木・地面はすべて手続き生成です。陰影は左上の光で統一し、Skewed の影の向きと一致させています。</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><span data-i18n="credit">手法と数値は SpriteCook の記事をもとにブラウザ（Canvas 2D）向けに再実装したものです:</span>
+      <a href="https://www.spritecook.ai/blog/2d-sprite-shadows-blob-drop-skewed" target="_blank" rel="noopener">2D Sprite Shadows: Blob, Drop, Skewed</a></p>
+    <p><a href="https://github.com/kumi0708/2d-sprite-shadows-lab" target="_blank" rel="noopener">GitHub / README</a></p>
+  </footer>
+
+  <script src="js/art.js"></script>
+  <script src="js/shadows.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

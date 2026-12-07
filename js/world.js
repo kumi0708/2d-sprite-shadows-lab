@@ -22,6 +22,9 @@ const World = (() => {
   const refreshShade = () => Shadows.rebuildSilhouettes(allFrames);
 
   // ---------------- エンティティ ----------------
+  // 負の値でも正しく回る剰余（フレーム番号用）
+  const wrap = (v, n) => ((Math.floor(v) % n) + n) % n;
+
   function base(kind, x, y, frame, blob) {
     return { kind, fx: x, fy: y, x: Math.round(x), y: Math.round(y), lift: 0, liftF: 0, facing: 1, t: 0, frame, blob, update() {} };
   }
@@ -37,8 +40,10 @@ const World = (() => {
       if (this.ai === 'player' && inp) {
         dx = inp.dx; dy = inp.dy; jump = inp.jump;
         inp.jump = false;
-        if (dx || dy || jump) { this.idle = 0; this.target = null; } else this.idle += dt;
-        if (world.auto || this.idle > 6) {
+        const manual = !!(dx || dy || jump);
+        if (manual) { this.idle = 0; this.target = null; this.pause = 0; } else this.idle += dt;
+        // 自動操作は「キー入力がないとき」だけ。入力があれば必ず手動が優先
+        if (!manual && (world.auto || this.idle > 4)) {
           // 自動操作: ランダムな目的地へ歩き、ときどきジャンプ
           if (!this.target || Math.hypot(this.target[0] - this.fx, this.target[1] - this.fy) < 3) {
             this.target = this.target && world.rnd() < 0.35 ? null : [30 + world.rnd() * (world.w - 60), 70 + world.rnd() * (world.h - 85)];
@@ -74,8 +79,8 @@ const World = (() => {
       }
       this.x = Math.round(this.fx); this.y = Math.round(this.fy); this.lift = Math.round(this.liftF);
       if (this.liftF > 0) this.frame = S.wandererJump[0];
-      else if (len > 0.1) this.frame = S.wandererWalk[Math.floor(this.t * 10) % 6];
-      else this.frame = S.wandererIdle[Math.floor(this.t * 3.5) % 4];
+      else if (len > 0.1) this.frame = S.wandererWalk[wrap(this.t * 10, 6)];
+      else this.frame = S.wandererIdle[wrap(this.t * 3.5, 4)];
     };
     return e;
   }
@@ -86,7 +91,7 @@ const World = (() => {
     e.update = function (dt, world) {
       this.t += dt; this.timer -= dt;
       if (this.state === 'rest') {
-        this.frame = (this.t % 3) < 0.15 ? S.slimeBlink : S.slime[(Math.floor(this.t * 2) % 2) ? 0 : 4];
+        this.frame = (this.t % 3) < 0.15 ? S.slimeBlink : S.slime[wrap(this.t * 2, 2) ? 0 : 4];
         if (this.timer <= 0) {
           this.state = 'hop'; this.timer = 0.62; this.from = [this.fx, this.fy];
           const a = world.rnd() * Math.PI * 2;
@@ -121,7 +126,7 @@ const World = (() => {
       this.fx = nx; this.fy = ny;
       this.liftF = 17 + Math.sin(this.t * 2.3) * 5;
       this.x = Math.round(this.fx); this.y = Math.round(this.fy); this.lift = Math.round(this.liftF);
-      this.frame = S.wisp[Math.floor(this.t * 9) % 4];
+      this.frame = S.wisp[wrap(this.t * 9, 4)];
     };
     return e;
   }
@@ -151,7 +156,7 @@ const World = (() => {
       }
       L.h = 22 + Math.sin(L.t * 2) * 2;
       L.flick = 1 + Math.sin(L.t * 17) * 0.02 + Math.sin(L.t * 7.3) * 0.03;
-      L.frame = S.lantern[Math.floor(L.t * 8) % 4];
+      L.frame = S.lantern[wrap(L.t * 8, 4)];
     }
   }
 

@@ -95,6 +95,16 @@
     <p><a href="https://github.com/kumi0708/2d-sprite-shadows-lab" target="_blank" rel="noopener">GitHub / README</a></p>
   </footer>
 
+  <script>
+    // 実行時エラーをステージ上に表示する（「動かない」ときの原因を見える化）
+    function showError(err) {
+      var box = document.getElementById('stageBox'); if (!box || box.querySelector('.err')) return;
+      var d = document.createElement('div'); d.className = 'err';
+      d.textContent = 'Error: ' + (err && (err.message || err)) + (err && err.stack ? '\n' + err.stack.split('\n').slice(0, 3).join('\n') : '');
+      box.appendChild(d);
+    }
+    window.addEventListener('error', function (e) { showError(e.error || e.message); });
+  </script>
   <script src="js/art.js"></script>
   <script src="js/shadows.js"></script>
   <script src="js/world.js"></script>

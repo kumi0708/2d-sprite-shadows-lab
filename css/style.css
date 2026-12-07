@@ -59,3 +59,4 @@ h2 { margin: 42px 0 8px; font-size: 24px; }
 .notes h3 { margin: 0 0 6px; font-size: 16px; }
 .notes p { margin: 0; font-size: 14px; color: #d4cef0; }
 footer { max-width: 1200px; margin: 40px auto 0; padding: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.err { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; background: rgba(160,20,40,0.92); color: #fff; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; border-radius: 8px; z-index: 5; }

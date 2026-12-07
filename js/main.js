@@ -206,16 +206,23 @@
   // キーボード
   const keys = new Set();
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+  // e.code が取れない環境（IME 中など）向けに e.key でも判定する
+  const KEYMAP2 = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down' };
+  const keyOf = e => KEYMAP[e.code] || KEYMAP2[e.key];
+  // 短いタップでも最低数フレームは動くように、押された瞬間を記録しておく
+  const tapped = new Map();
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') return;
-    if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
-    if (e.code === 'Space') { main.input.jump = true; e.preventDefault(); }
+    const k = keyOf(e);
+    if (k) { keys.add(k); tapped.set(k, 0.12); e.preventDefault(); }
+    if (e.code === 'Space' || e.key === ' ') { main.input.jump = true; e.preventDefault(); }
   });
-  addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
+  addEventListener('keyup', e => { const k = keyOf(e); if (k) keys.delete(k); });
+  addEventListener('blur', () => keys.clear());
   // タッチ用パッド
   document.querySelectorAll('#pad button').forEach(b => {
     const k = b.dataset.k;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); if (k === 'jump') main.input.jump = true; else keys.add(k); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); if (k === 'jump') main.input.jump = true; else { keys.add(k); tapped.set(k, 0.12); } });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => keys.delete(k)));
   });
 
@@ -238,8 +245,10 @@
 
   // ---------------- ループ ----------------
   function step(dt) {
-    main.input.dx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
-    main.input.dy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
+    const on = k => keys.has(k) || tapped.has(k);
+    main.input.dx = (on('right') ? 1 : 0) - (on('left') ? 1 : 0);
+    main.input.dy = (on('down') ? 1 : 0) - (on('up') ? 1 : 0);
+    for (const [k, t] of tapped) { if (t - dt <= 0) tapped.delete(k); else tapped.set(k, t - dt); }
     main.auto = opts.auto;
     World.updateScene(main, dt);
     for (const c of cards) World.updateScene(c.scene, dt);
@@ -251,6 +260,8 @@
 
   syncUI();
   applyLang();
+  // 起動直後から主人公が歩き回るようにする（キー入力で即座に手動操作へ）
+  hero.idle = 99;
   if (params.get('ui') === '0') document.body.classList.add('bare');
 
   if (!CAPTURE) {
@@ -264,11 +275,15 @@
       cards.forEach(c => io.observe(c.el));
     }
     const loop = now => {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      step(dt);
-      renderMain();
-      for (const c of visible) renderCard(c);
+      // 先に次フレームを予約しておき、1 フレームで例外が出てもループを止めない
       requestAnimationFrame(loop);
+      // rAF の時刻は起動時の performance.now() より前になることがあるので負の dt を防ぐ
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = Math.max(last, now);
+      try {
+        step(dt);
+        renderMain();
+        for (const c of visible) renderCard(c);
+      } catch (err) { showError(err); }
     };
     requestAnimationFrame(loop);
   } else {
